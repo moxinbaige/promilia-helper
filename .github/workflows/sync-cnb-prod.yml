@@ -1,0 +1,57 @@
+name: Sync main to CNB prod
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-cnb-prod-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'moxinbaige/promilia-helper' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch latest main with full history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fast-forward CNB prod and verify commit
+        shell: bash
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_PROD_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          if [[ -z "$CNB_TOKEN" ]]; then
+            echo "::error::Set CNB_PROD_TOKEN in repository Actions secrets and rerun."
+            exit 1
+          fi
+          dest=https://cnb.cool/moxinbaige/promilia-helper
+          ref=refs/heads/main
+          sha=$(git rev-parse HEAD)
+          helper='!f() { if [ "$1" = get ]; then printf "username=cnb\npassword=%s\n" "$CNB_TOKEN"; fi; }; f'
+          cgit() {
+            git -c http.followRedirects=false -c credential.helper= -c "credential.https://cnb.cool.helper=$helper" "$@"
+          }
+          remote_sha() {
+            cgit ls-remote --exit-code "$dest" "$ref" | cut -f1
+          }
+          before=$(remote_sha)
+          echo "CNB main: $before, GitHub main: $sha"
+          if [[ "$before" != "$sha" ]]; then
+            if ! git merge-base --is-ancestor "$before" "$sha"; then
+              echo "::error::CNB has independent commits. Review both histories before syncing."
+              exit 1
+            fi
+            cgit push --no-follow-tags "$dest" "$sha:$ref"
+          fi
+          [[ "$(remote_sha)" == "$sha" ]]
+          echo "Verified CNB prod main at $sha"
