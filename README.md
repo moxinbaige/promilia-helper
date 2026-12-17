@@ -9,10 +9,11 @@
 <p align="center"><strong>脚本 QQ 交流群</strong> 1105531720</p>
 
 <p align="center">
-  <a href="#下载安装">下载安装</a> ·
-  <a href="#支持的任务">支持的任务</a> ·
-  <a href="#开始使用">开始使用</a> ·
-  <a href="#问题反馈">问题反馈</a>
+  <a href="https://www.bilibili.com/video/BV1v1mozREsu/">📺&nbsp;B&nbsp;站宣传视频</a>&emsp;
+  <a href="#下载安装">📥&nbsp;下载安装</a>&emsp;
+  <a href="#支持的任务">📋&nbsp;支持的任务</a>&emsp;
+  <a href="#开始使用">🚀&nbsp;开始使用</a>&emsp;
+  <a href="#问题反馈">💬&nbsp;问题反馈</a>
 </p>
 
 ## 支持的任务
