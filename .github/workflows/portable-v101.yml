@@ -1,0 +1,36 @@
+name: Publish portable v1.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portable-v101.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: c84f5e7831494e810b5e7e7a8da1f607cc77bd79
+    steps:
+      - name: Verify original package and replace launcher
+        run: |
+          gh release download v1.0.0 -p PromiliaHelper-v1.0.0-windows-x64.zip
+          echo '7a8489172af4b2015e7dbfe6bc5101cb1652b10d62019dbc029cbc832d6794ff  PromiliaHelper-v1.0.0-windows-x64.zip' | sha256sum -c -
+          gh api "repos/$GH_REPO/contents/start.cmd?ref=$TARGET" --jq .content | base64 -d > start.cmd
+          test "$(git hash-object start.cmd)" = 2ef283f1451c9963a5b7e5117ef270b41a30f603
+          python3 - <<'PY'
+          import zipfile,os
+          with zipfile.ZipFile('PromiliaHelper-v1.0.0-windows-x64.zip') as src, zipfile.ZipFile('PromiliaHelper-v1.0.1-windows-x64.zip','w',8,compresslevel=3) as dst:
+              for n in src.namelist():
+                  data=src.read(n)
+                  if n.endswith('/start.cmd'):
+                      data=open('start.cmd','rb').read()
+                  if n.count('/')==1 and n.endswith('.txt') and not n.endswith('requirements.txt'):
+                      data=data.replace(b'1.0.0',b'1.0.1').replace(b'618073e2cca0a0a3669ac9b005c2385f8da16476',os.environ['TARGET'].encode())
+                  dst.writestr(n.replace('v1.0.0','v1.0.1',1),data)
+          PY
+          file=PromiliaHelper-v1.0.1-windows-x64.zip
+          unzip -tq "$file"
+          sha256sum "$file" > "$file.sha256"
+          gh release create v1.0.1 "$file" "$file.sha256" --target "$TARGET" --title '蓝色星原助手 v1.0.1' --notes '修复部分电脑启动时提示需要 Python 3.10 的问题。请下载下方 windows-x64.zip 完整解压到新文件夹，双击 start.cmd 即可，无需安装 Python。'
